@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>시계 읽기 자동차 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #e9f2fb;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      touch-action: manipulation;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 720px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 12px 32px rgba(31, 41, 55, 0.12);
+      overflow: hidden;
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      text-align: center;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: #1d4ed8;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      color: #1e3a8a;
+      margin-bottom: 16px;
+    }
+
+    p.guide {
+      font-size: 1.05rem;
+      color: #374151;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 12px 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      padding: 12px 16px;
+      font-size: 1.1rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: #2563eb;
+    }
+
+    .btn {
+      padding: 12px 26px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s, background-color 0.2s;
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn:hover {
+      background: #1d4ed8;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-success {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .btn-success:hover {
+      background: #15803d;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    .status-badge {
+      background: #f1f5f9;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 16px;
+    }
+
+    /* 기록 테이블 */
+    .ranking-list {
+      width: 100%;
+      max-width: 480px;
+      max-height: 320px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: center;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #475569;
+      position: sticky;
+      top: 0;
+    }
+
+    /* 자동차 선택 */
+    .car-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 20px;
+    }
+
+    .car-card {
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px 10px;
+      cursor: pointer;
+      background: #ffffff;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .car-card.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .car-card.locked {
+      background: #f1f5f9;
+      border-style: dashed;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    .car-icon {
+      font-size: 2.2rem;
+    }
+
+    .car-name {
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+
+    .car-req {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    /* 게임 화면 */
+    #game-screen {
+      padding: 16px;
+      justify-content: flex-start;
+    }
+
+    .hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 10px 18px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-weight: bold;
+      font-size: 1.05rem;
+    }
+
+    .game-area {
+      position: relative;
+      display: inline-block;
+    }
+
+    #gameCanvas {
+      border-radius: 14px;
+      border: 3px solid #334155;
+      background: #86efac;
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .penalty-toast {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(220, 38, 38, 0.92);
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 1.15rem;
+      padding: 6px 16px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .penalty-toast.show {
+      opacity: 1;
+    }
+
+    /* 태블릿/모바일 조작 버튼 */
+    .touch-controls {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      margin-top: 14px;
+      width: 100%;
+    }
+
+    .touch-btn {
+      width: 120px;
+      height: 58px;
+      font-size: 1.6rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 16px;
+      background: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #1e3a8a;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .touch-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #1e3a8a;
+      background: #2563eb;
+    }
+
+    .control-hint {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: #475569;
+    }
+
+    /* 모달 */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 24px 28px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    #clockCanvas {
+      margin: 10px auto 14px;
+      display: block;
+    }
+
+    .answer-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1.25rem;
+      font-weight: bold;
+      margin-bottom: 16px;
+    }
+
+    .answer-row input {
+      width: 72px;
+      padding: 8px;
+      font-size: 1.2rem;
+    }
+
+    .feedback {
+      min-height: 24px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      font-size: 1rem;
+    }
+
+    .feedback.correct { color: #16a34a; }
+    .feedback.wrong { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 1. 닉네임 입력 화면 -->
+    <section id="nickname-screen" class="screen active">
+      <h1>🚗 시계 읽기 레이싱</h1>
+      <p class="guide">너의 번호가 1번이라면 너의 닉네임은 1번이야.</p>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <input type="text" id="nickname-input" placeholder="닉네임을 입력하세요" maxlength="12" />
+        <button class="btn" id="nickname-submit-btn">입장하기</button>
+      </div>
+      <div id="nickname-error" style="color:#dc2626; margin-top:10px; font-size:0.95rem;"></div>
+    </section>
+
+    <!-- 2. 홈 화면 -->
+    <section id="home-screen" class="screen">
+      <h1>🚗 시계 읽기 레이싱</h1>
+      <div class="status-badge" id="home-user-info"></div>
+      <p class="guide" style="margin-bottom:8px;">
+        자동차로 달리다가 <strong>?</strong> 를 만나면 시계 문제를 풀어요!<br />
+        정각·5분 단위 <strong>5점</strong>, 나머지 <strong>10점</strong> (제한시간 3분)<br />
+        30점 이상부터는 🚧 <strong>장애물</strong>을 피하세요! (부딪히면 -10초)
+      </p>
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="btn-records">기록</button>
+        <button class="btn btn-success" id="btn-start">시작</button>
+        <button class="btn" id="btn-cars">자동차</button>
+      </div>
+      <button class="btn btn-secondary" id="btn-change-user" style="margin-top:24px; font-size:0.9rem; padding:8px 16px;">
+        닉네임 바꾸기
+      </button>
+    </section>
+
+    <!-- 3. 기록 화면 -->
+    <section id="records-screen" class="screen">
+      <h2>🏆 최고 기록 순위</h2>
+      <div class="ranking-list">
+        <table>
+          <thead>
+            <tr>
+              <th>등수</th>
+              <th>닉네임</th>
+              <th>최고 점수</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-tbody"></tbody>
+        </table>
+      </div>
+      <button class="btn btn-secondary" data-back="home">홈으로</button>
+    </section>
+
+    <!-- 4. 자동차 선택 화면 -->
+    <section id="cars-screen" class="screen">
+      <h2>🚘 자동차 선택</h2>
+      <div class="status-badge" id="cars-best-score"></div>
+      <div class="car-grid" id="car-grid"></div>
+      <button class="btn btn-secondary" data-back="home">홈으로</button>
+    </section>
+
+    <!-- 5. 게임 화면 -->
+    <section id="game-screen" class="screen">
+      <div class="hud">
+        <span id="hud-time">남은 시간: 03:00</span>
+        <span id="hud-score">점수: 0점</span>
+      </div>
+      <div class="game-area">
+        <canvas id="gameCanvas" width="460" height="440"></canvas>
+        <div class="penalty-toast" id="penalty-toast">장애물 충돌! -10초</div>
+      </div>
+      <div class="touch-controls">
+        <button class="touch-btn" id="btn-left" aria-label="왼쪽">◀</button>
+        <button class="touch-btn" id="btn-right" aria-label="오른쪽">▶</button>
+      </div>
+      <div class="control-hint">키보드 화살표(← / →) 또는 위 버튼으로 이동하세요.</div>
+    </section>
+
+    <!-- 시계 문제 모달 -->
+    <div id="quiz-modal" class="modal-overlay">
+      <div class="modal-box">
+        <h2>시각을 읽어보세요.</h2>
+        <canvas id="clockCanvas" width="220" height="220"></canvas>
+        <div class="answer-row">
+          <input type="number" id="hour-input" min="1" max="12" placeholder="시" />
+          <span>시</span>
+          <span id="minute-wrapper" style="display:inline-flex; align-items:center; gap:8px;">
+            <input type="number" id="minute-input" min="0" max="59" placeholder="분" />
+            <span>분</span>
+          </span>
+        </div>
+        <div class="feedback" id="quiz-feedback"></div>
+        <button class="btn" id="quiz-submit-btn">확인</button>
+      </div>
+    </div>
+
+    <!-- 게임 종료 모달 -->
+    <div id="gameover-modal" class="modal-overlay">
+      <div class="modal-box">
+        <h2>⏰ 게임 종료!</h2>
+        <p style="font-size:1.2rem; margin:14px 0;">
+          최종 점수: <strong id="final-score" style="color:#1d4ed8; font-size:1.5rem;">0점</strong>
+        </p>
+        <p id="new-record-msg" style="color:#16a34a; font-weight:bold; margin-bottom:16px;"></p>
+        <button class="btn" id="gameover-confirm-btn">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 데이터 저장 및 관리 (localStorage) ======
+    const STORAGE_KEY = 'clock_racing_records_v1';
+    const CAR_LIST = [
+      { id: 'car1', name: '빨강 자동차', icon: '🚗', color: '#ef4444', required: 0 },
+      { id: 'car2', name: '노랑 택시', icon: '🚕', color: '#eab308', required: 0 },
+      { id: 'car3', name: '파랑 SUV', icon: '🚙', color: '#3b82f6', required: 0 },
+      { id: 'car4', name: '경찰차', icon: '🚓', color: '#1e293b', required: 50 },
+      { id: 'car5', name: '소방차', icon: '🚒', color: '#dc2626', required: 100 },
+      { id: 'car6', name: '레이싱카', icon: '🏎️', color: '#9333ea', required: 150 },
+    ];
+
+    let records = loadRecords();
+    let currentUser = '';
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function getUserData(name) {
+      if (!records[name]) {
+        records[name] = { bestScore: 0, selectedCarId: 'car1' };
+      }
+      return records[name];
+    }
+
+    function getSelectedCar() {
+      const userData = getUserData(currentUser);
+      return CAR_LIST.find(c => c.id === userData.selectedCarId) || CAR_LIST[0];
+    }
+
+    // ====== 화면 전환 ======
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    // ====== 1. 닉네임 화면 로직 ======
+    const nicknameInput = document.getElementById('nickname-input');
+    const nicknameError = document.getElementById('nickname-error');
+
+    document.getElementById('nickname-submit-btn').addEventListener('click', enterHome);
+    nicknameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') enterHome();
+    });
+
+    function enterHome() {
+      const name = nicknameInput.value.trim();
+      if (!name) {
+        nicknameError.textContent = '닉네임을 입력해 주세요.';
+        return;
+      }
+      nicknameError.textContent = '';
+      currentUser = name;
+      getUserData(currentUser);
+      saveRecords();
+      updateHomeInfo();
+      showScreen('home-screen');
+    }
+
+    // ====== 2. 홈 화면 로직 ======
+    function updateHomeInfo() {
+      const data = getUserData(currentUser);
+      const car = getSelectedCar();
+      document.getElementById('home-user-info').textContent =
+        `닉네임: ${currentUser} | 최고 기록: ${data.bestScore}점 | ${car.icon} ${car.name}`;
+    }
+
+    document.getElementById('btn-records').addEventListener('click', () => {
+      renderRankings();
+      showScreen('records-screen');
+    });
+
+    document.getElementById('btn-cars').addEventListener('click', () => {
+      renderCars();
+      showScreen('cars-screen');
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      showScreen('game-screen');
+      startGame();
+    });
+
+    document.getElementById('btn-change-user').addEventListener('click', () => {
+      nicknameInput.value = '';
+      showScreen('nickname-screen');
+    });
+
+    document.querySelectorAll('[data-back="home"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        updateHomeInfo();
+        showScreen('home-screen');
+      });
+    });
+
+    // ====== 3. 기록 화면 로직 ======
+    function renderRankings() {
+      const tbody = document.getElementById('ranking-tbody');
+      tbody.innerHTML = '';
+      const sorted = Object.entries(records)
+        .filter(([name]) => name !== '선생님')
+        .map(([name, data]) => ({ name, bestScore: data.bestScore }))
+        .sort((a, b) => b.bestScore - a.bestScore);
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3">아직 기록이 없습니다.</td></tr>';
+        return;
+      }
+
+      sorted.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        if (item.name === currentUser) tr.style.background = '#eff6ff';
+        tr.innerHTML = `
+          <td>${idx + 1}등</td>
+          <td><strong>${item.name}</strong></td>
+          <td>${item.bestScore}점</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ====== 4. 자동차 선택 화면 로직 ======
+    function renderCars() {
+      const userData = getUserData(currentUser);
+      document.getElementById('cars-best-score').textContent =
+        `내 최고 기록: ${userData.bestScore}점`;
+
+      const grid = document.getElementById('car-grid');
+      grid.innerHTML = '';
+
+      CAR_LIST.forEach(car => {
+        const unlocked = userData.bestScore >= car.required;
+        const selected = userData.selectedCarId === car.id;
+        const card = document.createElement('div');
+        card.className = 'car-card' + (selected ? ' selected' : '') + (!unlocked ? ' locked' : '');
+        card.innerHTML = `
+          <div class="car-icon">${unlocked ? car.icon : '🔒'}</div>
+          <div class="car-name">${car.name}</div>
+          <div class="car-req">${car.required === 0 ? '기본 제공' : `${car.required}점 달성 시`}</div>
+        `;
+        if (unlocked) {
+          card.addEventListener('click', () => {
+            userData.selectedCarId = car.id;
+            saveRecords();
+            renderCars();
+          });
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    // ====== 5. 게임 로직 ======
+    const gameCanvas = document.getElementById('gameCanvas');
+    const ctx = gameCanvas.getContext('2d');
+    const penaltyToast = document.getElementById('penalty-toast');
+    const ROAD_LEFT = 80;
+    const ROAD_RIGHT = 380;
+    const GAME_DURATION = 180; // 3분(초)
+
+    let gameLoopId = null;
+    let timerIntervalId = null;
+    let toastTimeoutId = null;
+    let remainingTime = GAME_DURATION;
+    let score = 0;
+    let isPaused = false; // 문제 모달 중 도로 스크롤/충돌만 일시정지 (타이머는 계속 흐름)
+    let isGameOver = false;
+
+    const keys = { left: false, right: false };
+
+    const car = {
+      x: gameCanvas.width / 2,
+      y: gameCanvas.height - 86,
+      width: 44,
+      height: 64,
+      speed: 1.375, // 기존 5.5의 1/4
+      blinking: false,
+      blinkCount: 0,
+      blinkTimer: 0,
+      visible: true,
+    };
+
+    let roadOffset = 0;
+    let questions = [];
+    let obstacles = [];
+    let spawnTimer = 0;
+    let obstacleSpawnTimer = 0;
+    let currentQuestion = null;
+
+    // 키보드 조작
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') keys.left = true;
+      if (e.key === 'ArrowRight') keys.right = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft') keys.left = false;
+      if (e.key === 'ArrowRight') keys.right = false;
+    });
+
+    // 태블릿/마우스 버튼 조작
+    function bindControlButton(btnId, direction) {
+      const btn = document.getElementById(btnId);
+      const start = (e) => {
+        e.preventDefault();
+        keys[direction] = true;
+      };
+      const end = (e) => {
+        e.preventDefault();
+        keys[direction] = false;
+      };
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('touchcancel', end, { passive: false });
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+    }
+
+    bindControlButton('btn-left', 'left');
+    bindControlButton('btn-right', 'right');
+
+    function startGame() {
+      remainingTime = GAME_DURATION;
+      score = 0;
+      isPaused = false;
+      isGameOver = false;
+      car.x = gameCanvas.width / 2;
+      car.blinking = false;
+      car.blinkCount = 0;
+      car.visible = true;
+      questions = [];
+      obstacles = [];
+      spawnTimer = 60;
+      obstacleSpawnTimer = 90;
+      keys.left = false;
+      keys.right = false;
+      penaltyToast.classList.remove('show');
+
+      updateHUD();
+
+      // 타이머: 깜빡이는 중이나 문제를 푸는 중에도 항상 흐름
+      if (timerIntervalId) clearInterval(timerIntervalId);
+      timerIntervalId = setInterval(() => {
+        if (isGameOver) return;
+        remainingTime--;
+        updateHUD();
+        if (remainingTime <= 0) {
+          remainingTime = 0;
+          updateHUD();
+          endGame();
+        }
+      }, 1000);
+
+      if (gameLoopId) cancelAnimationFrame(gameLoopId);
+      gameLoop();
+    }
+
+    function showPenaltyToast() {
+      penaltyToast.classList.add('show');
+      if (toastTimeoutId) clearTimeout(toastTimeoutId);
+      toastTimeoutId = setTimeout(() => {
+        penaltyToast.classList.remove('show');
+      }, 1200);
+    }
+
+    function updateHUD() {
+      const safeTime = Math.max(0, remainingTime);
+      const m = String(Math.floor(safeTime / 60)).padStart(2, '0');
+      const s = String(safeTime % 60).padStart(2, '0');
+      document.getElementById('hud-time').textContent = `남은 시간: ${m}:${s}`;
+      document.getElementById('hud-score').textContent = `점수: ${score}점`;
+    }
+
+    function gameLoop() {
+      if (isGameOver) return;
+      if (!isPaused) {
+        updateGame();
+      }
+      drawGame();
+      gameLoopId = requestAnimationFrame(gameLoop);
+    }
+
+    function updateGame() {
+      // 도로 스크롤
+      roadOffset = (roadOffset + 5) % 60;
+
+      // 깜빡임 상태 처리 (5번 깜빡인 후 종료)
+      if (car.blinking) {
+        car.blinkTimer++;
+        if (car.blinkTimer % 8 === 0) {
+          car.visible = !car.visible;
+          if (car.visible) {
+            car.blinkCount++;
+            if (car.blinkCount >= 5) {
+              car.blinking = false;
+              car.blinkCount = 0;
+              car.visible = true;
+            }
+          }
+        }
+      } else {
+        // 좌우 이동
+        if (keys.left) car.x -= car.speed;
+        if (keys.right) car.x += car.speed;
+
+        // 도로 이탈 판정
+        const leftEdge = car.x - car.width / 2;
+        const rightEdge = car.x + car.width / 2;
+        if (leftEdge < ROAD_LEFT || rightEdge > ROAD_RIGHT) {
+          car.blinking = true;
+          car.blinkCount = 0;
+          car.blinkTimer = 0;
+          car.visible = false;
+          car.x = Math.max(ROAD_LEFT + car.width / 2 + 12, Math.min(ROAD_RIGHT - car.width / 2 - 12, car.x));
+        }
+      }
+
+      // 물음표 생성
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        const laneX = ROAD_LEFT + 40 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 80);
+        questions.push({ x: laneX, y: -40, size: 42 });
+        spawnTimer = 95 + Math.floor(Math.random() * 50);
+      }
+
+      // 30점 이상일 때 장애물 생성
+      if (score >= 30) {
+        obstacleSpawnTimer--;
+        if (obstacleSpawnTimer <= 0) {
+          const laneX = ROAD_LEFT + 36 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 72);
+          obstacles.push({ x: laneX, y: -40, size: 40 });
+          obstacleSpawnTimer = 85 + Math.floor(Math.random() * 55);
+        }
+      }
+
+      // 물음표 이동 및 충돌 판정
+      for (let i = questions.length - 1; i >= 0; i--) {
+        const q = questions[i];
+        q.y += 4;
+
+        const dx = Math.abs(car.x - q.x);
+        const dy = Math.abs(car.y - q.y);
+        if (!car.blinking && dx < (car.width + q.size) / 2 - 6 && dy < (car.height + q.size) / 2 - 6) {
+          questions.splice(i, 1);
+          openQuizModal();
+          return;
+        }
+
+        if (q.y > gameCanvas.height + 50) {
+          questions.splice(i, 1);
+        }
+      }
+
+      // 장애물 이동 및 충돌 판정
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.y += 4.5;
+
+        const dx = Math.abs(car.x - obs.x);
+        const dy = Math.abs(car.y - obs.y);
+        if (!car.blinking && dx < (car.width + obs.size) / 2 - 6 && dy < (car.height + obs.size) / 2 - 6) {
+          obstacles.splice(i, 1);
+          remainingTime -= 10;
+          showPenaltyToast();
+          if (remainingTime <= 0) {
+            remainingTime = 0;
+            updateHUD();
+            endGame();
+            return;
+          }
+          updateHUD();
+          // 연속 충돌 방지용 깜빡임
+          car.blinking = true;
+          car.blinkCount = 0;
+          car.blinkTimer = 0;
+          car.visible = false;
+          continue;
+        }
+
+        if (obs.y > gameCanvas.height + 50) {
+          obstacles.splice(i, 1);
+        }
+      }
+    }
+
+    function drawGame() {
+      const w = gameCanvas.width;
+      const h = gameCanvas.height;
+
+      // 잔디 배경
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, 0, w, h);
+
+      // 도로
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(ROAD_LEFT, 0, ROAD_RIGHT - ROAD_LEFT, h);
+
+      // 도로 경계선
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(ROAD_LEFT, 0, 6, h);
+      ctx.fillRect(ROAD_RIGHT - 6, 0, 6, h);
+
+      // 중앙 점선
+      ctx.fillStyle = '#fde047';
+      for (let y = -60 + roadOffset; y < h; y += 60) {
+        ctx.fillRect(w / 2 - 4, y, 8, 32);
+      }
+
+      // 물음표 아이템
+      questions.forEach(q => {
+        ctx.save();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, q.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ca8a04';
+        ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', q.x, q.y + 1);
+        ctx.restore();
+      });
+
+      // 장애물
+      obstacles.forEach(obs => {
+        ctx.save();
+        ctx.font = '36px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🚧', obs.x, obs.y);
+        ctx.restore();
+      });
+
+      // 자동차
+      if (car.visible) {
+        const selected = getSelectedCar();
+        ctx.save();
+        ctx.translate(car.x, car.y);
+        ctx.fillStyle = selected.color;
+        ctx.beginPath();
+        ctx.roundRect(-car.width / 2, -car.height / 2, car.width, car.height, 10);
+        ctx.fill();
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.roundRect(-car.width / 2 + 6, -car.height / 2 + 12, car.width - 12, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-car.width / 2 + 6, -car.height / 2, 8, 5);
+        ctx.fillRect(car.width / 2 - 14, -car.height / 2, 8, 5);
+        ctx.restore();
+      }
+    }
+
+    // ====== 6. 시계 문제 모달 로직 ======
+    const quizModal = document.getElementById('quiz-modal');
+    const hourInput = document.getElementById('hour-input');
+    const minuteInput = document.getElementById('minute-input');
+    const minuteWrapper = document.getElementById('minute-wrapper');
+    const quizFeedback = document.getElementById('quiz-feedback');
+    const quizSubmitBtn = document.getElementById('quiz-submit-btn');
+
+    function openQuizModal() {
+      isPaused = true;
+      keys.left = false;
+      keys.right = false;
+
+      const hour = Math.floor(Math.random() * 12) + 1;
+      const minute = Math.floor(Math.random() * 60);
+      currentQuestion = { hour, minute };
+
+      drawClock(hour, minute);
+
+      hourInput.value = '';
+      minuteInput.value = '';
+      quizFeedback.textContent = '';
+      quizFeedback.className = 'feedback';
+      quizSubmitBtn.disabled = false;
+
+      if (minute === 0) {
+        minuteWrapper.style.display = 'none';
+      } else {
+        minuteWrapper.style.display = 'inline-flex';
+      }
+
+      quizModal.classList.add('active');
+      hourInput.focus();
+    }
+
+    function drawClock(hour, minute) {
+      const c = document.getElementById('clockCanvas');
+      const cctx = c.getContext('2d');
+      const cx = c.width / 2;
+      const cy = c.height / 2;
+      const radius = 98;
+
+      cctx.clearRect(0, 0, c.width, c.height);
+
+      cctx.beginPath();
+      cctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      cctx.fillStyle = '#ffffff';
+      cctx.fill();
+      cctx.lineWidth = 6;
+      cctx.strokeStyle = '#1e3a8a';
+      cctx.stroke();
+
+      for (let i = 0; i < 60; i++) {
+        const angle = (i * Math.PI) / 30 - Math.PI / 2;
+        const isHour = i % 5 === 0;
+        const r1 = isHour ? radius - 14 : radius - 8;
+        const r2 = radius - 3;
+        cctx.beginPath();
+        cctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+        cctx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
+        cctx.lineWidth = isHour ? 3 : 1.5;
+        cctx.strokeStyle = isHour ? '#1e293b' : '#64748b';
+        cctx.stroke();
+      }
+
+      cctx.fillStyle = '#1e293b';
+      cctx.font = 'bold 18px sans-serif';
+      cctx.textAlign = 'center';
+      cctx.textBaseline = 'middle';
+      for (let h = 1; h <= 12; h++) {
+        const angle = (h * Math.PI) / 6 - Math.PI / 2;
+        const r = radius - 26;
+        cctx.fillText(String(h), cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+      }
+
+      const hourAngle = ((hour % 12) + minute / 60) * (Math.PI / 6) - Math.PI / 2;
+      cctx.beginPath();
+      cctx.moveTo(cx, cy);
+      cctx.lineTo(cx + Math.cos(hourAngle) * 48, cy + Math.sin(hourAngle) * 48);
+      cctx.lineWidth = 7;
+      cctx.lineCap = 'round';
+      cctx.strokeStyle = '#ef4444';
+      cctx.stroke();
+
+      const minAngle = minute * (Math.PI / 30) - Math.PI / 2;
+      cctx.beginPath();
+      cctx.moveTo(cx, cy);
+      cctx.lineTo(cx + Math.cos(minAngle) * 74, cy + Math.sin(minAngle) * 74);
+      cctx.lineWidth = 4.5;
+      cctx.lineCap = 'round';
+      cctx.strokeStyle = '#2563eb';
+      cctx.stroke();
+
+      cctx.beginPath();
+      cctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      cctx.fillStyle = '#0f172a';
+      cctx.fill();
+    }
+
+    quizSubmitBtn.addEventListener('click', checkAnswer);
+
+    function checkAnswer() {
+      const hVal = Number(hourInput.value);
+      const mVal = currentQuestion.minute === 0 ? 0 : Number(minuteInput.value);
+
+      if (!hourInput.value || (currentQuestion.minute !== 0 && minuteInput.value === '')) {
+        quizFeedback.textContent = '빈칸에 숫자를 모두 입력해 주세요.';
+        quizFeedback.className = 'feedback wrong';
+        return;
+      }
+
+      quizSubmitBtn.disabled = true;
+
+      if (hVal === currentQuestion.hour && mVal === currentQuestion.minute) {
+        const points = currentQuestion.minute % 5 === 0 ? 5 : 10;
+        score += points;
+        updateHUD();
+        quizFeedback.textContent = `정답이에요! +${points}점`;
+        quizFeedback.className = 'feedback correct';
+      } else {
+        const ansText =
+          currentQuestion.minute === 0
+            ? `${currentQuestion.hour}시`
+            : `${currentQuestion.hour}시 ${currentQuestion.minute}분`;
+        quizFeedback.textContent = `아쉬워요! 정답은 ${ansText}입니다.`;
+        quizFeedback.className = 'feedback wrong';
+      }
+
+      setTimeout(() => {
+        if (isGameOver) return;
+        quizModal.classList.remove('active');
+        isPaused = false;
+      }, 1100);
+    }
+
+    // ====== 7. 게임 종료 ======
+    function endGame() {
+      isGameOver = true;
+      clearInterval(timerIntervalId);
+      cancelAnimationFrame(gameLoopId);
+      quizModal.classList.remove('active');
+
+      const userData = getUserData(currentUser);
+      const newRecordMsg = document.getElementById('new-record-msg');
+      if (score > userData.bestScore) {
+        userData.bestScore = score;
+        saveRecords();
+        newRecordMsg.textContent = '🎉 최고 기록을 경신했어요!';
+      } else {
+        newRecordMsg.textContent = `현재 최고 기록: ${userData.bestScore}점`;
+      }
+
+      document.getElementById('final-score').textContent = `${score}점`;
+      document.getElementById('gameover-modal').classList.add('active');
+    }
+
+    document.getElementById('gameover-confirm-btn').addEventListener('click', () => {
+      document.getElementById('gameover-modal').classList.remove('active');
+      updateHomeInfo();
+      showScreen('home-screen');
+    });
+  </script>
+</body>
+</html>
